@@ -1,0 +1,25 @@
+{
+  "name": "dsh-tips",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "DSH plugin: when an inbound message matches a rule, append a one-line source-attributed tip before the step (original text untouched)",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "meta": {
+    "title": "环境＋指路提示（DSH 侧）",
+    "description": "命中微信／B站／贴吧链接时，在 pre-step 追加一行指针；规则表可从 DSH_TIPS_RULES 读。"
+  },
+  "files": [
+    "index.js",
+    "README.md",
+    "LICENSE"
+  ]
+}
