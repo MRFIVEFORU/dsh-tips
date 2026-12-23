@@ -54,12 +54,12 @@ const DEFAULTS = {
  *  缓存键＝mtime+size：每次 pre-step 现取 ⇒ 改表即生效，不用重启。 */
 const RULES_FILE = process.env.DSH_TIPS_RULES || joinPath(tmpdir(), 'dsh-tips-rules.json');
 let RULES_CACHE = { key: '', list: null };
-function loadRules(fallback) {
+function loadRules(fallback, file = RULES_FILE) {
   let key = 'x';
-  try { const s = statSync(RULES_FILE); key = s.mtimeMs + ':' + s.size; } catch { return fallback; }
+  try { const s = statSync(file); key = file + '|' + s.mtimeMs + ':' + s.size; } catch { return fallback; }
   if (RULES_CACHE.list && RULES_CACHE.key === key) return RULES_CACHE.list;
   try {
-    const j = JSON.parse(readFileSync(RULES_FILE, 'utf8'));
+    const j = JSON.parse(readFileSync(file, 'utf8'));
     const list = (Array.isArray(j && j.rules) ? j.rules : [])
       .filter((r) => r && r.match && r.tip && !r.off)
       .filter((r) => !Array.isArray(r.scope) || r.scope.includes('web'))
@@ -110,9 +110,16 @@ function pickTip(rules, text) {
 
 export function apply(ctx, config = {}) {
   const cfg = { ...DEFAULTS, ...config };
+  // rulesFile: 字符串 ⇒ 用该文件；false ⇒ 只用 cfg.rules；缺省 ⇒ DSH_TIPS_RULES 或临时目录那个文件。
   // 每次 pre-step 现取（loadRules 自按 mtime+size 缓存）⇒ 改规则文件立即生效，不用重启。
-  const rulesFor = () => (cfg.rulesFile === false ? cfg.rules : loadRules(cfg.rules));
-  const seenTurn = new Map();   // sessionId → 已经判过的 turn（oncePerTurn 用）
+  const rulesFor = () => {
+    if (cfg.rulesFile === false) return cfg.rules;
+    const file = typeof cfg.rulesFile === 'string' && cfg.rulesFile ? cfg.rulesFile : RULES_FILE;
+    return loadRules(cfg.rules, file);
+  };
+  // sessionId → 已经判过的 turn（oncePerTurn 用）；有界，避免长期运行时无限增长。
+  const MAX_SEEN_SESSIONS = 512;
+  const seenTurn = new Map();
 
   const log = (line) => {
     try { appendFileSync(cfg.logPath, `${new Date().toISOString()} ${line}\n`, 'utf8'); } catch { /* 日志写不了不挡主活 */ }
@@ -126,8 +133,12 @@ export function apply(ctx, config = {}) {
 
     let sid = '';
     try { sid = String(agent?.session?.id ?? agent?.session?.sid ?? ''); } catch { /* 拿不到 id 就退化成"每步都判"之外的保守路径 */ }
-    if (cfg.oncePerTurn && sid && seenTurn.get(sid) === turn) return decision;
-    if (cfg.oncePerTurn && sid) seenTurn.set(sid, turn);
+    if (cfg.oncePerTurn && sid) {
+      if (seenTurn.get(sid) === turn) return decision;
+      seenTurn.delete(sid);                 // 重新插入 ⇒ 最近用过的排在最后
+      seenTurn.set(sid, turn);
+      if (seenTurn.size > MAX_SEEN_SESSIONS) seenTurn.delete(seenTurn.keys().next().value);
+    }
 
     let text = '';
     try { text = lastUserText(decision.messages); } catch { return decision; }

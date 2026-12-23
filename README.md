@@ -44,7 +44,7 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.dsh\profiles\web\node_modul
 | `enabled` | `true` | 关就一个字不加 |
 | `oncePerTurn` | `true` | 每个 turn 只在 step 1 判一次 |
 | `logPath` | `<临时目录>/dsh-tips.log` | 只记"命中哪条、多长" |
-| `rulesFile` | `DSH_TIPS_RULES` 或 `<临时目录>/dsh-tips-rules.json` | 规则表 |
+| `rulesFile` | `DSH_TIPS_RULES` 或 `<临时目录>/dsh-tips-rules.json` | 规则表文件的路径（字符串，支持绝对路径）；`false` 时只用 `rules` 配置项，不读文件 |
 
 ## 边界
 

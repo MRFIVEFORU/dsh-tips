@@ -17,9 +17,13 @@
     "title": "环境＋指路提示（DSH 侧）",
     "description": "命中微信／B站／贴吧链接时，在 pre-step 追加一行指针；规则表可从 DSH_TIPS_RULES 读。"
   },
+  "scripts": {
+    "test": "node test.mjs"
+  },
   "files": [
     "index.js",
     "cordis.patch.yml",
+    "test.mjs",
     "README.md",
     "LICENSE"
   ]
