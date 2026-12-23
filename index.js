@@ -51,7 +51,7 @@ const DEFAULTS = {
 };
 
 /** 共享规则表：读不到 / 解析坏 / 空表 ⇒ 退回 DEFAULTS.rules（宁可少提示，不可不提示）。
- *  缓存键＝mtime+size：改表即生效，不用重启。 */
+ *  缓存键＝mtime+size：每次 pre-step 现取 ⇒ 改表即生效，不用重启。 */
 const RULES_FILE = process.env.DSH_TIPS_RULES || joinPath(tmpdir(), 'dsh-tips-rules.json');
 let RULES_CACHE = { key: '', list: null };
 function loadRules(fallback) {
@@ -110,7 +110,8 @@ function pickTip(rules, text) {
 
 export function apply(ctx, config = {}) {
   const cfg = { ...DEFAULTS, ...config };
-  const rules = cfg.rulesFile === false ? cfg.rules : loadRules(cfg.rules);
+  // 每次 pre-step 现取（loadRules 自按 mtime+size 缓存）⇒ 改规则文件立即生效，不用重启。
+  const rulesFor = () => (cfg.rulesFile === false ? cfg.rules : loadRules(cfg.rules));
   const seenTurn = new Map();   // sessionId → 已经判过的 turn（oncePerTurn 用）
 
   const log = (line) => {
@@ -133,7 +134,7 @@ export function apply(ctx, config = {}) {
     if (!text) return decision;
 
     let hit = null;
-    try { hit = pickTip(rules, text); } catch { return decision; }
+    try { hit = pickTip(rulesFor(), text); } catch { return decision; }
     if (!hit) return decision;
 
     log(`turn ${turn} · 命中 ${hit.id || '?'} · ${hit.tip.length} 字`);
