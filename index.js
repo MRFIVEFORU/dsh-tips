@@ -31,7 +31,7 @@ const DEFAULTS = {
   enabled: true,
   /** 每个 turn 只在 step 1 判一次（多步工具轮不重复注入）。 */
   oncePerTurn: true,
-  /** 日志（只记"命中哪条、多长"，不记她的原话）。 */
+  /** 日志（只记"命中哪条、多长"，不记用户原话）。 */
   logPath: joinPath(tmpdir(), 'dsh-tips.log'),
   /** 规则：match 是字符串正则（i 标志）；命中第一条就用它的 tip。 */
   rules: [
